@@ -27,6 +27,8 @@ brew audit --cask --new carlos-salinas/dnie/acs-ccid-driver
 brew install --cask carlos-salinas/dnie/dnie-middleware
 ```
 
+The DNIe vendor page is not reliably readable by Homebrew's livecheck, so its cask is intentionally skipped by automated version checks. Check the official download page and update the URL, version and published MD5 in the generator when the vendor releases a newer installer.
+
 If using the optional ACS driver, audit and install its fully qualified cask too. Review the automatic uninstall receipt list before uninstalling any package. The casks do not alter SIP, Gatekeeper, CCID preferences or browser policies.
 
 ## 2. Integrate with chezmoi

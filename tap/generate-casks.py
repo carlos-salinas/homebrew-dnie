@@ -64,13 +64,21 @@ def cask(token, version, url, homepage, name, desc, artifact,
     # MacOS symbolic versions may vary across Homebrew releases. Current
     # Homebrew supports :tahoe; the DNIe package requires macOS 26+.
     requirement = f"  depends_on macos: :{minimum}\n\n" if minimum else ""
-    livecheck_stanza = (
-        "  livecheck do\n"
-        f"    url {quote(livecheck[0])}\n"
-        f"    regex({livecheck[1]})\n"
-        "  end\n\n"
-        if livecheck else ""
-    )
+    if isinstance(livecheck, str):
+        livecheck_stanza = (
+            "  livecheck do\n"
+            f"    skip {quote(livecheck)}\n"
+            "  end\n\n"
+        )
+    elif livecheck:
+        livecheck_stanza = (
+            "  livecheck do\n"
+            f"    url {quote(livecheck[0])}\n"
+            f"    regex({livecheck[1]})\n"
+            "  end\n\n"
+        )
+    else:
+        livecheck_stanza = ""
     return (
         f"cask {quote(token)} do\n"
         f"  version {quote(version)}\n"
@@ -108,8 +116,7 @@ def main():
                 "dnie-middleware", "2.0.6", DNIE_URL, "https://www.dnielectronico.es/",
                 "DNIe Middleware", "Spanish electronic identity card middleware",
                 dnie, dnie.name, receipts, "tahoe",
-                ("https://www.dnielectronico.es/PortalDNIe/PRF1_Cons02.action?pag=REF_1110",
-                 r"/libpkcs11-dnie-(\d+(?:\.\d+)+)\.pkg/i"))
+                "The vendor page cannot be checked reliably by Homebrew livecheck")
         if not args.only_dnie:
             dmg = tmp / "acsccid_installer-1.1.13.dmg"
             download(ACS_URL, dmg)
