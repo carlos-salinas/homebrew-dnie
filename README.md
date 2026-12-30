@@ -22,8 +22,8 @@ Review generated files and commit them to your tap repository. Then:
 
 ```sh
 brew tap carlos-salinas/dnie
-brew audit --cask --strict carlos-salinas/dnie/dnie-middleware
-brew audit --cask --strict carlos-salinas/dnie/acs-ccid-driver
+brew audit --cask --new carlos-salinas/dnie/dnie-middleware
+brew audit --cask --new carlos-salinas/dnie/acs-ccid-driver
 brew install --cask carlos-salinas/dnie/dnie-middleware
 ```
 

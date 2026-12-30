@@ -50,23 +50,36 @@ def quote(value):
         raise ValueError("Unexpected Ruby interpolation in metadata")
     return json.dumps(value, ensure_ascii=False)
 
+def versioned_url(url, version):
+    if url.count(version) != 1:
+        raise ValueError(f"Expected version {version!r} exactly once in URL: {url}")
+    return json.dumps(url.replace(version, "#{version}"), ensure_ascii=False)
+
 def cask(token, version, url, homepage, name, desc, artifact,
-         package_path, receipts, minimum=None):
+         package_path, receipts, minimum=None, livecheck=False):
     if len(receipts) == 1:
         uninstall = quote(receipts[0])
     else:
         uninstall = "[\n" + "".join("    " + quote(i) + ",\n" for i in receipts) + "  ]"
     # MacOS symbolic versions may vary across Homebrew releases. Current
     # Homebrew supports :tahoe; the DNIe package requires macOS 26+.
-    requirement = f'  depends_on macos: ">= :{minimum}"\n\n' if minimum else ""
+    requirement = f"  depends_on macos: :{minimum}\n\n" if minimum else ""
+    livecheck_stanza = (
+        "  livecheck do\n"
+        '    url "https://acsccid.sourceforge.io/"\n'
+        "    regex(/acsccid[\\s_-]+v?(\\d+(?:\\.\\d+)+)/i)\n"
+        "  end\n\n"
+        if livecheck else ""
+    )
     return (
         f"cask {quote(token)} do\n"
         f"  version {quote(version)}\n"
         f"  sha256 {quote(digest(artifact))}\n\n"
-        f"  url {quote(url)}\n"
+        f"  url {versioned_url(url, version)}\n"
         f"  name {quote(name)}\n"
         f"  desc {quote(desc)}\n"
         f"  homepage {quote(homepage)}\n\n"
+        f"{livecheck_stanza}"
         f"{requirement}"
         f"  pkg {quote(package_path)}\n\n"
         f"  uninstall pkgutil: {uninstall}\n"
@@ -115,7 +128,7 @@ def main():
                 results["acs-ccid-driver"] = cask(
                     "acs-ccid-driver", "1.1.13", ACS_URL, "https://acsccid.sourceforge.io/",
                     "ACS CCID Driver", "PC/SC driver for ACS smart card readers",
-                    dmg, pkg.relative_to(mount).as_posix(), receipts)
+                    dmg, pkg.relative_to(mount).as_posix(), receipts, livecheck=True)
             finally:
                 run("hdiutil", "detach", mount)
     print("\nReview these candidate casks and signer identities before trusting them:")
