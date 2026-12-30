@@ -56,7 +56,7 @@ def versioned_url(url, version):
     return json.dumps(url.replace(version, "#{version}"), ensure_ascii=False)
 
 def cask(token, version, url, homepage, name, desc, artifact,
-         package_path, receipts, minimum=None, livecheck=False):
+         package_path, receipts, minimum=None, livecheck=None):
     if len(receipts) == 1:
         uninstall = quote(receipts[0])
     else:
@@ -66,8 +66,8 @@ def cask(token, version, url, homepage, name, desc, artifact,
     requirement = f"  depends_on macos: :{minimum}\n\n" if minimum else ""
     livecheck_stanza = (
         "  livecheck do\n"
-        '    url "https://acsccid.sourceforge.io/"\n'
-        "    regex(/acsccid[\\s_-]+v?(\\d+(?:\\.\\d+)+)/i)\n"
+        f"    url {quote(livecheck[0])}\n"
+        f"    regex({livecheck[1]})\n"
         "  end\n\n"
         if livecheck else ""
     )
@@ -107,7 +107,9 @@ def main():
             results["dnie-middleware"] = cask(
                 "dnie-middleware", "2.0.6", DNIE_URL, "https://www.dnielectronico.es/",
                 "DNIe Middleware", "Spanish electronic identity card middleware",
-                dnie, dnie.name, receipts, "tahoe")
+                dnie, dnie.name, receipts, "tahoe",
+                ("https://www.dnielectronico.es/PortalDNIe/PRF1_Cons02.action?pag=REF_1110",
+                 r"/libpkcs11-dnie-(\d+(?:\.\d+)+)\.pkg/i"))
         if not args.only_dnie:
             dmg = tmp / "acsccid_installer-1.1.13.dmg"
             download(ACS_URL, dmg)
@@ -128,7 +130,9 @@ def main():
                 results["acs-ccid-driver"] = cask(
                     "acs-ccid-driver", "1.1.13", ACS_URL, "https://acsccid.sourceforge.io/",
                     "ACS CCID Driver", "PC/SC driver for ACS smart card readers",
-                    dmg, pkg.relative_to(mount).as_posix(), receipts, livecheck=True)
+                    dmg, pkg.relative_to(mount).as_posix(), receipts,
+                    livecheck=("https://acsccid.sourceforge.io/",
+                               r"/acsccid[\s_-]+v?(\d+(?:\.\d+)+)/i"))
             finally:
                 run("hdiutil", "detach", mount)
     print("\nReview these candidate casks and signer identities before trusting them:")

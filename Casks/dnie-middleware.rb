@@ -7,6 +7,11 @@ cask "dnie-middleware" do
   desc "Spanish electronic identity card middleware"
   homepage "https://www.dnielectronico.es/"
 
+  livecheck do
+    url "https://www.dnielectronico.es/PortalDNIe/PRF1_Cons02.action?pag=REF_1110"
+    regex(/libpkcs11-dnie-(\d+(?:\.\d+)+)\.pkg/i)
+  end
+
   depends_on macos: :tahoe
 
   pkg "libpkcs11-dnie-2.0.6.pkg"
